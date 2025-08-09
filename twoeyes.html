@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Möbius File Viewer</title>
+<style>
+  body {
+	font-family: monospace, monospace;
+	background: #111;
+	color: #eee;
+	padding: 1rem;
+  }
+  #output {
+	white-space: pre-wrap;
+	background: #222;
+	padding: 1rem;
+	border-radius: 5px;
+	max-height: 70vh;
+	overflow-y: auto;
+	margin-top: 1rem;
+  }
+  label {
+	margin-right: 1rem;
+  }
+  button {
+	margin-left: 1rem;
+  }
+</style>
+</head>
+<body>
+
+<h1>Möbius File Viewer</h1>
+
+<input type="file" id="fileInput" />
+<br/><br/>
+
+<label><input type="radio" name="direction" value="left" checked /> Left Möbius</label>
+<label><input type="radio" name="direction" value="right" /> Right Möbius</label>
+<button id="processBtn">Process File</button>
+
+<div id="output"></div>
+
+<script>
+  function isPrintable(byte) {
+	return byte >= 32 && byte <= 126;
+  }
+
+  function formatByte(byte) {
+	if (isPrintable(byte)) {
+	  return String.fromCharCode(byte);
+	} else {
+	  return '\\x' + byte.toString(16).padStart(2, '0').toUpperCase();
+	}
+  }
+
+  function printLine(chars) {
+	return chars.join('');
+  }
+
+  function leftMobiusTraversal(data) {
+	let left = 0;
+	let right = data.length - 1;
+	let toggle = false;
+	let lines = [];
+	let lineChars = [];
+
+	while (left <= right) {
+	  let byte;
+	  if (toggle) {
+		byte = data[right];
+		right--;
+	  } else {
+		byte = data[left];
+		left++;
+	  }
+	  toggle = !toggle;
+
+	  lineChars.push(formatByte(byte));
+	  if (lineChars.length === 16) {
+		lines.push(printLine(lineChars));
+		lineChars = [];
+	  }
+	}
+	if (lineChars.length > 0) {
+	  lines.push(printLine(lineChars));
+	}
+	return lines.join('\n');
+  }
+
+  function rightMobiusTraversal(data) {
+	let mid = Math.floor(data.length / 2);
+	let left = mid;
+	let right = mid + 1;
+	let toggle = false;
+	let lines = [];
+	let lineChars = [];
+
+	while (left >= 0 || right < data.length) {
+	  let byteOpt = null;
+	  if (toggle) {
+		if (right < data.length) {
+		  byteOpt = data[right];
+		  right++;
+		}
+	  } else {
+		if (left >= 0) {
+		  byteOpt = data[left];
+		  left--;
+		}
+	  }
+	  toggle = !toggle;
+
+	  if (byteOpt !== null) {
+		lineChars.push(formatByte(byteOpt));
+		if (lineChars.length === 16) {
+		  lines.push(printLine(lineChars));
+		  lineChars = [];
+		}
+	  }
+	}
+	if (lineChars.length > 0) {
+	  lines.push(printLine(lineChars));
+	}
+	return lines.join('\n');
+  }
+
+  document.getElementById('processBtn').addEventListener('click', () => {
+	const fileInput = document.getElementById('fileInput');
+	if (!fileInput.files.length) {
+	  alert('Please select a file first.');
+	  return;
+	}
+	const file = fileInput.files[0];
+	const direction = document.querySelector('input[name="direction"]:checked').value;
+
+	const reader = new FileReader();
+	reader.onload = function(e) {
+	  const arrayBuffer = e.target.result;
+	  const data = new Uint8Array(arrayBuffer);
+
+	  let outputText = `File: ${file.name} (${data.length} bytes)\nDirection: ${direction === 'left' ? 'Left Möbius' : 'Right Möbius'}\n\n`;
+
+	  if (direction === 'left') {
+		outputText += leftMobiusTraversal(data);
+	  } else {
+		outputText += rightMobiusTraversal(data);
+	  }
+
+	  document.getElementById('output').textContent = outputText;
+	};
+	reader.readAsArrayBuffer(file);
+  });
+</script>
+
+</body>
+</html>
